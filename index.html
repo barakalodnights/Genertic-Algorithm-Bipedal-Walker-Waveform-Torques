@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Planck.js - Dual Leg Simple Motor</title>
+  <style>
+    html, body { margin: 0; background: #ffffff; }
+    #ui { padding: 8px 12px; font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; background:#fafafa; border-bottom:1px solid #eee }
+    #canvas { display:block; width:100vw; height:calc(100vh - 50px); background:#fff }
+    #ui label { font-size:12px; color:#333; margin-left:10px }
+  </style>
+  <script src="https://unpkg.com/planck-js@0.3.0/dist/planck.min.js"></script>
+</head>
+<body>
+  <div id="ui">
+    <button id="start">Start</button>
+    <button id="pause">Pause</button>
+    <button id="reset">Reset</button>
+    <button id="zoomIn" style="margin-left:10px">Zoom In</button>
+    <button id="zoomOut">Zoom Out</button>
+    <button id="zoomReset">Reset Zoom</button>
+    <span id="zoomInfo" style="margin-left:6px;color:#555">Zoom: 100%</span>
+    <label style="margin-left:10px">Population
+      <input id="gaPop" type="range" min="4" max="500" step="5" value="50">
+      <span id="gaPopVal">50</span>
+    </label>
+    <label style="margin-left:10px">Generations
+      <input id="gaGen" type="range" min="1" max="50" step="1" value="8">
+      <span id="gaGenVal">8</span>
+    </label>
+    <label style="margin-left:10px">Elite Fraction
+      <input id="gaEliteFrac" type="range" min="0" max="0.6" step="0.05" value="0.25">
+      <span id="gaEliteFracVal">0.25</span>
+    </label>
+    <label style="margin-left:10px">Mutation σ
+      <input id="gaSigma" type="range" min="0.01" max="0.6" step="0.01" value="0.15">
+      <span id="gaSigmaVal">0.15</span>
+    </label>
+    <label style="margin-left:10px">Mutation Prob
+      <input id="gaMutProb" type="range" min="0.0" max="1.0" step="0.05" value="0.4">
+      <span id="gaMutProbVal">0.4</span>
+    </label>
+    <label style="margin-left:10px">Immigrants/Gen
+      <input id="gaImmFrac" type="range" min="0.0" max="0.5" step="0.05" value="0.1">
+      <span id="gaImmFracVal">0.1</span>
+    </label>
+    <label style="margin-left:10px">Eval Seconds
+      <input id="gaEvalSec" type="range" min="2" max="15" step="1" value="8">
+      <span id="gaEvalSecVal">8</span>
+    </label>
+    <button id="runGA" style="margin-left:10px">Run GA</button>
+    <span id="gaStatus" style="margin-left:6px;color:#555"></span>
+    <details style="display:inline-block; margin-left:10px"><summary style="cursor:pointer">Waveforms (A,f,φ)</summary>
+      <div style="padding:6px 0">
+        <div><strong>Right</strong></div>
+        <label>Hip A<input id="A_hip" type="range" min="0" max="100" step="1" value="0"><span id="A_hip_v">0</span></label>
+        <label>f<input id="F_hip" type="range" min="0.0" max="2.0" step="0.01" value="0"><span id="F_hip_v">0.0</span></label>
+        <label>φ<input id="P_hip" type="range" min="-3.1416" max="3.1416" step="0.05" value="0"><span id="P_hip_v">0.00</span></label>
+        <label style="margin-left:10px">Knee A<input id="A_knee" type="range" min="0" max="50" step="1" value="0"><span id="A_knee_v">0</span></label>
+        <label>f<input id="F_knee" type="range" min="0.0" max="2.0 step="0.01" value="0"><span id="F_knee_v">0.0</span></label>
+        <label>φ<input id="P_knee" type="range" min="-3.1416" max="3.1416" step="0.05" value="0"><span id="P_knee_v">0.00</span></label>
+        <label style="margin-left:10px">Ankle A<input id="A_ankle" type="range" min="0" max="20" step="0.5" value="0"><span id="A_ankle_v">0</span></label>
+        <label>f<input id="F_ankle" type="range" min="0.0" max="3.0 step="0.1" value="0"><span id="F_ankle_v">0.0</span></label>
+        <label>φ<input id="P_ankle" type="range" min="-3.1416" max="3.1416" step="0.05" value="0"><span id="P_ankle_v">0.00</span></label>
+        <div style="margin-top:6px"><strong>Left</strong></div>
+        <label>Hip A<input id="A_hipL" type="range" min="0" max="10" step="1" value="0"><span id="A_hipL_v">0</span></label>
+        <label>f<input id="F_hipL" type="range" min="0.0" max="3.0 step="0.01" value="0"><span id="F_hipL_v">0.0</span></label>
+        <label>φ<input id="P_hipL" type="range" min="-3.1416" max="3.1416" step="0.05" value="0"><span id="P_hipL_v">0.00</span></label>
+        <label style="margin-left:10px">Knee A<input id="A_kneeL" type="range" min="0" max="50" step="1" value="0"><span id="A_kneeL_v">0</span></label>
+        <label>f<input id="F_kneeL" type="range" min="0.0" max="3.0 step="0.01" value="0"><span id="F_kneeL_v">0.0</span></label>
+        <label>φ<input id="P_kneeL" type="range" min="-3.1416" max="3.1416" step="0.05" value="0"><span id="P_kneeL_v">0.00</span></label>
+        <label style="margin-left:10px">Ankle A<input id="A_ankleL" type="range" min="0" max="20" step="0.5" value="0"><span id="A_ankleL_v">0</span></label>
+        <label>f<input id="F_ankleL" type="range" min="0.0" max="3.0 step="0.1" value="0"><span id="F_ankleL_v">0.0</span></label>
+        <label>φ<input id="P_ankleL" type="range" min="-3.1416" max="3.1416" step="0.05" value="0"><span id="P_ankleL_v">0.00</span></label>
+        <div style="margin-top:6px"><strong>Torso/Arms</strong></div>
+        <label>Trunk–Hip A<input id="A_trunk" type="range" min="0" max="30" step="1" value="0"><span id="A_trunk_v">0</span></label>
+        <label>f<input id="F_trunk" type="range" min="0.0" max="3.0 step="0.1" value="0"><span id="F_trunk_v">0.0</span></label>
+        <label>φ<input id="P_trunk" type="range" min="-3.1416" max="3.1416" step="0.05" value="0"><span id="P_trunk_v">0.00</span></label>
+        <label style="margin-left:10px">Neck–Trunk A<input id="A_neck" type="range" min="0" max="20" step="1" value="0"><span id="A_neck_v">0</span></label>
+        <label>f<input id="F_neck" type="range" min="0.0" max="3.0 step="0.1" value="0"><span id="F_neck_v">0.0</span></label>
+        <label>φ<input id="P_neck" type="range" min="-3.1416" max="3.1416" step="0.05" value="0"><span id="P_neck_v">0.00</span></label>
+        <label style="margin-left:10px">Right Shoulder A<input id="A_shoulder" type="range" min="0" max="20" step="1" value="0"><span id="A_shoulder_v">0</span></label>
+        <label>f<input id="F_shoulder" type="range" min="0.0" max="3.0 step="0.1" value="0"><span id="F_shoulder_v">0.0</span></label>
+        <label>φ<input id="P_shoulder" type="range" min="-3.1416" max="3.1416" step="0.05" value="0"><span id="P_shoulder_v">0.00</span></label>
+        <label style="margin-left:10px">Left Shoulder A<input id="A_shoulderL" type="range" min="0" max="20" step="1" value="0"><span id="A_shoulderL_v">0</span></label>
+        <label>f<input id="F_shoulderL" type="range" min="0.0" max="3.0 step="0.1" value="0"><span id="F_shoulderL_v">0.0</span></label>
+        <label>φ<input id="P_shoulderL" type="range" min="-3.1416" max="3.1416" step="0.05" value="0"><span id="P_shoulderL_v">0.00</span></label>
+        <label style="margin-left:10px">Right Elbow A<input id="A_elbow" type="range" min="0" max="15" step="1" value="0"><span id="A_elbow_v">0</span></label>
+        <label>f<input id="F_elbow" type="range" min="0.0" max="3.0 step="0.1" value="0"><span id="F_elbow_v">0.0</span></label>
+        <label>φ<input id="P_elbow" type="range" min="-3.1416" max="3.1416" step="0.05" value="0"><span id="P_elbow_v">0.00</span></label>
+        <label style="margin-left:10px">Left Elbow A<input id="A_elbowL" type="range" min="0" max="15" step="1" value="0"><span id="A_elbowL_v">0</span></label>
+        <label>f<input id="F_elbowL" type="range" min="0.0" max="3.0 step="0.1" value="0"><span id="F_elbowL_v">0.0</span></label>
+        <label>φ<input id="P_elbowL" type="range" min="-3.1416" max="3.1416" step="0.05" value="0"><span id="P_elbowL_v">0.00</span></label>
+      </div>
+    </details>
+    
+    
+  </div>
+  <canvas id="canvas"></canvas>
+
+  <script>
+  (function(){
+    const pl = planck, Vec2 = pl.Vec2;
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const startBtn = document.getElementById('start');
+    const pauseBtn = document.getElementById('pause');
+    const resetBtn = document.getElementById('reset');
+    const zoomInBtn = document.getElementById('zoomIn');
+    const zoomOutBtn = document.getElementById('zoomOut');
+    const zoomResetBtn = document.getElementById('zoomReset');
+    const zoomInfo = document.getElementById('zoomInfo');
+    const gaPop = document.getElementById('gaPop');
+    const gaPopVal = document.getElementById('gaPopVal');
+    const gaGen = document.getElementById('gaGen');
+    const gaGenVal = document.getElementById('gaGenVal');
+    const gaEliteFrac = document.getElementById('gaEliteFrac');
+    const gaEliteFracVal = document.getElementById('gaEliteFracVal');
+    const gaSigma = document.getElementById('gaSigma');
+    const gaSigmaVal = document.getElementById('gaSigmaVal');
+    const gaMutProb = document.getElementById('gaMutProb');
+    const gaMutProbVal = document.getElementById('gaMutProbVal');
+    const gaImmFrac = document.getElementById('gaImmFrac');
+    const gaImmFracVal = document.getElementById('gaImmFracVal');
+    const gaEvalSec = document.getElementById('gaEvalSec');
+    const gaEvalSecVal = document.getElementById('gaEvalSecVal');
+    const runGA = document.getElementById('runGA');
+    const gaStatus = document.getElementById('gaStatus');
+    // Waveform controls (A,f,phi) for right/left hip, knee, ankle
+    const ids = [
+      'A_hip','F_hip','P_hip','A_knee','F_knee','P_knee','A_ankle','F_ankle','P_ankle',
+      'A_hipL','F_hipL','P_hipL','A_kneeL','F_kneeL','P_kneeL','A_ankleL','F_ankleL','P_ankleL',
+      'A_trunk','F_trunk','P_trunk','A_neck','F_neck','P_neck',
+      'A_shoulder','F_shoulder','P_shoulder','A_shoulderL','F_shoulderL','P_shoulderL',
+      'A_elbow','F_elbow','P_elbow','A_elbowL','F_elbowL','P_elbowL'
+    ];
+    const el = {};
+    ids.forEach(id=>{ el[id]=document.getElementById(id); el[id+'_v']=document.getElementById(id+'_v'); });
+    // Central parameter ranges (GA and sliders derive from this)
+    const PARAM_RANGES = {
+      A_hip:{min:0,max:300}, F_hip:{min:0,max:3}, P_hip:{min:-Math.PI,max:Math.PI},
+      A_knee:{min:0,max:150}, F_knee:{min:0,max:3}, P_knee:{min:-Math.PI,max:Math.PI},
+      A_ankle:{min:0,max:20}, F_ankle:{min:0,max:3}, P_ankle:{min:-Math.PI,max:Math.PI},
+      A_hipL:{min:0,max:300}, F_hipL:{min:0,max:3}, P_hipL:{min:-Math.PI,max:Math.PI},
+      A_kneeL:{min:0,max:150}, F_kneeL:{min:0,max:3}, P_kneeL:{min:-Math.PI,max:Math.PI},
+      A_ankleL:{min:0,max:20}, F_ankleL:{min:0,max:3}, P_ankleL:{min:-Math.PI,max:Math.PI},
+      A_trunk:{min:0,max:30}, F_trunk:{min:0,max:3}, P_trunk:{min:-Math.PI,max:Math.PI},
+      A_neck:{min:0,max:20}, F_neck:{min:0,max:3}, P_neck:{min:-Math.PI,max:Math.PI},
+      A_shoulder:{min:0,max:20}, F_shoulder:{min:0,max:3}, P_shoulder:{min:-Math.PI,max:Math.PI},
+      A_shoulderL:{min:0,max:20}, F_shoulderL:{min:0,max:3}, P_shoulderL:{min:-Math.PI,max:Math.PI},
+      A_elbow:{min:0,max:15}, F_elbow:{min:0,max:3}, P_elbow:{min:-Math.PI,max:Math.PI},
+      A_elbowL:{min:0,max:15}, F_elbowL:{min:0,max:3}, P_elbowL:{min:-Math.PI,max:Math.PI}
+    };
+    const paramIds = Object.keys(PARAM_RANGES);
+    function setSlidersFromRanges(){
+      paramIds.forEach(k=>{
+        const input = el[k]; if (!input) return;
+        const r = PARAM_RANGES[k];
+        input.min = String(r.min); input.max = String(r.max);
+        // Ensure fine resolution on frequency sliders
+        if (k.startsWith('F_')) input.step = '0.01';
+        // Clamp existing value into range
+        const val = parseFloat(input.value);
+        const clamped = Math.max(r.min, Math.min(r.max, Number.isFinite(val)? val : r.min));
+        input.value = String(clamped);
+        if (el[k+'_v']) el[k+'_v'].textContent = String(clamped);
+      });
+    }
+    setSlidersFromRanges();
+
+    let PX = 80; // pixels per meter
+    let running = false;
+    let startEpoch = 0; // legacy (unused for torque timing now)
+    let simTime = 0; // fixed-step simulation time (seconds)
+    // Preview of elites per generation
+    let previewActive = false;
+    let previewSims = []; // { world, genome, best, t, offsetX, groundY, refs }
+    let activeGenome = null; // exact parameters (avoid slider quantization)
+    let world, hip, trunk,
+        thigh, shin, foot, hipJoint, kneeJoint, ankleJoint,
+        thigh2, shin2, foot2, hipJoint2, kneeJoint2, ankleJoint2,
+        upperArm, upperArm2, shoulderJoint, shoulderJoint2,
+        lowerArm, lowerArm2, elbowJoint, elbowJoint2,
+        neck, head, neckJoint, headWeld;
+    let bestMarkerX = null;
+    let groundYGlobal = 0;
+    // Global best tracking so preview can update persistent best
+    let bestScoreGlobal = -Infinity;
+    let bestGenomeGlobal = null;
+
+    // Yield to the browser for a repaint
+    function nextFrame(){
+      return new Promise(resolve => requestAnimationFrame(()=>resolve()));
+    }
+
+    function fit(){
+      const dpr = Math.max(1, Math.min(3, window.devicePixelRatio||1));
+      const w = Math.floor(window.innerWidth);
+      const h = Math.floor(window.innerHeight - document.getElementById('ui').offsetHeight);
+      canvas.style.width = w + 'px';
+      canvas.style.height = h + 'px';
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function init(){
+      world = new pl.World(Vec2(0, -10));
+      const START_LIFT = 0.1; // meters to raise initial pose
+      const START_FWD_VEL = 2; // m/s initial forward velocity
+      // end sim on trunk/hip/head contact with ground (static)
+      world.on('begin-contact', contact => {
+        const fA = contact.getFixtureA();
+        const fB = contact.getFixtureB();
+        const bA = fA.getBody();
+        const bB = fB.getBody();
+        const isFallBody = (b) => (b === trunk || b === hip || b === head);
+        if ((isFallBody(bA) && bB.isStatic()) || (isFallBody(bB) && bA.isStatic())) {
+          running = false;
+        }
+      });
+
+      // Floor (static)
+      const thighLength = 0.6, shinLength = 0.55, footWidth = 0.10; // reused below
+      // Hip half-dimensions (constants used in fixture and anchors)
+      const hipHalfW = 0.2, hipHalfH = 0.20;
+      const groundY = -hipHalfH - (thighLength + shinLength + footWidth) - 0.02; // slight clearance below foot
+      groundYGlobal = groundY;
+      const ground = world.createBody();
+      ground.createFixture({ shape: pl.Edge(Vec2(-10, groundY), Vec2(10, groundY)), friction: 1.0 });
+
+      // Hip is now dynamic and slightly wider
+      hip = world.createBody({ type: 'dynamic', position: Vec2(0, 0 + START_LIFT) });
+      hip.createFixture({ shape: pl.Box(hipHalfW, hipHalfH), density: 50, friction: 0.8, restitution: 0.0, filterGroupIndex: -1 });
+
+      // Trunk (torso piece) above the hips
+      const trunkWidth = 0.35, trunkHeight = 0.60;
+      trunk = world.createBody({ type: 'dynamic', position: Vec2(0, trunkHeight/2 + hipHalfH + START_LIFT) });
+      trunk.createFixture({ shape: pl.Box(trunkWidth/2, trunkHeight/2), density: 40, friction: 0.8, restitution: 0.0, filterGroupIndex: -1 });
+      // Hip–trunk joint
+      const trunkJoint = world.createJoint(pl.RevoluteJoint({
+        bodyA: hip,
+        bodyB: trunk,
+        localAnchorA: Vec2(0, hipHalfH),            // top of hip box
+        localAnchorB: Vec2(0, -trunkHeight/2),  // bottom of trunk
+        enableLimit: true,
+        lowerAngle: -Math.PI/6,
+        upperAngle:  Math.PI/6,
+        enableMotor: false
+      }));
+
+      // Neck and head
+      const neckHeight = 0.1, neckWidth = 0.2;
+      const headSize = 0.4; // square head
+      // Place neck centered above the top of the trunk before simulation
+      const neckCenterY = hipHalfH + trunkHeight + neckHeight/2 + START_LIFT;
+      neck = world.createBody({ type:'dynamic', position: Vec2(0, neckCenterY) });
+      neck.createFixture({ shape: pl.Box(neckWidth/2, neckHeight/2), density: 25, friction: 0.6, restitution: 0.0, filterGroupIndex: -1 });
+      neckJoint = world.createJoint(pl.RevoluteJoint({
+        bodyA: trunk,
+        bodyB: neck,
+        localAnchorA: Vec2(0, trunkHeight/2),
+        localAnchorB: Vec2(0, -neckHeight/2),
+        enableLimit: true,
+        lowerAngle: -Math.PI/6,
+        upperAngle:  Math.PI/6,
+        enableMotor: false
+      }));
+      const headCenterY = neckCenterY + neckHeight/2 + headSize/2;
+      head = world.createBody({ type:'dynamic', position: Vec2(0, headCenterY) });
+      head.createFixture({ shape: pl.Box(headSize/2, headSize/2), density: 20, friction: 0.5, restitution: 0.0, filterGroupIndex: -1 });
+      headWeld = world.createJoint(pl.WeldJoint({
+        bodyA: neck,
+        bodyB: head,
+        localAnchorA: Vec2(0, neckHeight/2),
+        localAnchorB: Vec2(0, -headSize/2)
+      }));
+
+      // Upper arms (shoulders) - attach at the very top-center of trunk and hang straight down
+      const upperArmHeight = 0.5, upperArmWidth = 0.18; // independent from lower arm size
+      // trunk center y is (trunkHeight/2 + hipHalfH); top edge is + trunkHeight/2 above that
+      const trunkCenterY = trunkHeight/2 + hipHalfH;
+      const shoulderY = trunkCenterY + (trunkHeight/2);
+      const armCenterY = shoulderY - upperArmHeight/2 + START_LIFT;
+      // Right upper arm (draw on top later). Vertical box: width x, length y
+      upperArm = world.createBody({ type:'dynamic', position: Vec2(0, armCenterY) });
+      upperArm.createFixture({ shape: pl.Box(upperArmWidth/2, upperArmHeight/2), density: 30, friction: 0.8, restitution: 0.0, filterGroupIndex: -1 });
+      shoulderJoint = world.createJoint(pl.RevoluteJoint({
+        bodyA: trunk,
+        bodyB: upperArm,
+        localAnchorA: Vec2(0, trunkHeight/2),
+        localAnchorB: Vec2(0, upperArmHeight/2),
+        enableLimit: true,
+        lowerAngle: -Math.PI/4,
+        upperAngle:  Math.PI,
+        enableMotor: false
+      }));
+      // Left upper arm (behind)
+      upperArm2 = world.createBody({ type:'dynamic', position: Vec2(0, armCenterY) });
+      upperArm2.createFixture({ shape: pl.Box(upperArmWidth/2, upperArmHeight/2), density: 30, friction: 0.8, restitution: 0.0, filterGroupIndex: -1 });
+      shoulderJoint2 = world.createJoint(pl.RevoluteJoint({
+        bodyA: trunk,
+        bodyB: upperArm2,
+        localAnchorA: Vec2(0, trunkHeight/2),
+        localAnchorB: Vec2(0, upperArmHeight/2),
+        enableLimit: true,
+        lowerAngle: -Math.PI/4,
+        upperAngle:  Math.PI,
+        enableMotor: false
+      }));
+
+      // Lower arms (elbows) - independent size
+      const lowerArmHeight = 0.35, lowerArmWidth = 0.15;
+      const forearmCenterY = armCenterY - upperArmHeight/2 - lowerArmHeight/2;
+      // Right lower arm
+      lowerArm = world.createBody({ type:'dynamic', position: Vec2(0, forearmCenterY) });
+      lowerArm.createFixture({ shape: pl.Box(lowerArmWidth/2, lowerArmHeight/2), density: 25, friction: 0.8, restitution: 0.0, filterGroupIndex: -1 });
+      elbowJoint = world.createJoint(pl.RevoluteJoint({
+        bodyA: upperArm,
+        bodyB: lowerArm,
+        localAnchorA: Vec2(0, -upperArmHeight/2),
+        localAnchorB: Vec2(0, lowerArmHeight/2),
+        enableLimit: true,
+        lowerAngle: 0,
+        upperAngle:  Math.PI-0.3,
+        enableMotor: false
+      }));
+      // Left lower arm (behind)
+      lowerArm2 = world.createBody({ type:'dynamic', position: Vec2(0, forearmCenterY) });
+      lowerArm2.createFixture({ shape: pl.Box(lowerArmWidth/2, lowerArmHeight/2), density: 25, friction: 0.8, restitution: 0.0, filterGroupIndex: -1 });
+      elbowJoint2 = world.createJoint(pl.RevoluteJoint({
+        bodyA: upperArm2,
+        bodyB: lowerArm2,
+        localAnchorA: Vec2(0, -upperArmHeight/2),
+        localAnchorB: Vec2(0, lowerArmHeight/2),
+        enableLimit: true,
+        lowerAngle: 0,
+        upperAngle:  Math.PI-0.3,
+        enableMotor: false
+      }));
+
+      // Thigh (upper leg)
+      const thighWidth = 0.25;
+      // Center the thigh so its top anchor coincides with bottom of hip at y=-hipHalfH
+      thigh = world.createBody({ type:'dynamic', position: Vec2(0, -hipHalfH - thighLength/2 + START_LIFT) });
+      thigh.createFixture({ shape: pl.Box(thighWidth/2, thighLength/2), density: 60, friction: 0.8, restitution: 0.0, filterGroupIndex: -1 });
+      thigh.setAngularDamping(0.02);
+
+      // Shin (lower leg)
+      const shinWidth = 0.2;
+      // place center so its top touches bottom of thigh initially
+      shin = world.createBody({ type:'dynamic', position: Vec2(0, -hipHalfH - thighLength - shinLength/2 + START_LIFT) });
+      shin.createFixture({ shape: pl.Box(shinWidth/2, shinLength/2), density: 60, friction: 0.8, restitution: 0.0, filterGroupIndex: -1 });
+      shin.setAngularDamping(0.02);
+
+      // Foot
+      const footLength = 0.25;
+      foot = world.createBody({ type:'dynamic', position: Vec2(0.12, -hipHalfH - thighLength - shinLength - footWidth/2 + START_LIFT) });
+      foot.createFixture({ shape: pl.Box(footLength/2, footWidth/2), density: 40, friction: 0.8, restitution: 0.0, filterGroupIndex: -1 });
+      foot.setAngularDamping(0.02);
+
+      // Revolute joint at bottom of hip
+      hipJoint = world.createJoint(pl.RevoluteJoint({
+        bodyA: hip,
+        bodyB: thigh,
+        localAnchorA: Vec2(0,-hipHalfH),
+        localAnchorB: Vec2(0, thighLength/2),
+        enableLimit: true,
+        lowerAngle: -Math.PI/7,
+        upperAngle: Math.PI*2/3,
+        enableMotor: false
+      }));
+
+      // Knee joint (thigh to shin) with zero motor torque
+      kneeJoint = world.createJoint(pl.RevoluteJoint({
+        bodyA: thigh,
+        bodyB: shin,
+        localAnchorA: Vec2(0, -thighLength/2),
+        localAnchorB: Vec2(0, shinLength/2),
+        enableLimit: true,
+        lowerAngle: -Math.PI/2,
+        upperAngle: 0,
+        enableMotor: false
+      }));
+
+      // Ankle joint (shin to foot), no motor (we'll apply raw torque)
+      ankleJoint = world.createJoint(pl.RevoluteJoint({
+        bodyA: shin,
+        bodyB: foot,
+        localAnchorA: Vec2(0, -shinLength/2),
+        localAnchorB: Vec2(-footLength/4, footWidth/2),
+        enableLimit: true,
+        lowerAngle: -Math.PI/4,
+        upperAngle: Math.PI/4,
+        enableMotor: false
+      }));
+
+      // Second leg (left) attached to the same hip; draw order puts it behind
+      thigh2 = world.createBody({ type:'dynamic', position: Vec2(0, -hipHalfH - thighLength/2 + START_LIFT) });
+      thigh2.createFixture({ shape: pl.Box(thighWidth/2, thighLength/2), density: 60, friction: 0.8, restitution: 0.0, filterGroupIndex: -1 });
+      thigh2.setAngularDamping(0.02);
+      shin2 = world.createBody({ type:'dynamic', position: Vec2(0, -hipHalfH - thighLength - shinLength/2 + START_LIFT) });
+      shin2.createFixture({ shape: pl.Box(shinWidth/2, shinLength/2), density: 60, friction: 0.8, restitution: 0.0, filterGroupIndex: -1 });
+      shin2.setAngularDamping(0.02);
+      foot2 = world.createBody({ type:'dynamic', position: Vec2(-0.12, -hipHalfH - thighLength - shinLength - footWidth/2 + START_LIFT) });
+      foot2.createFixture({ shape: pl.Box(footLength/2, footWidth/2), density: 40, friction: 0.8, restitution: 0.0, filterGroupIndex: -1 });
+      foot2.setAngularDamping(0.02);
+
+      hipJoint2 = world.createJoint(pl.RevoluteJoint({
+        bodyA: hip,
+        bodyB: thigh2,
+        localAnchorA: Vec2(0,-hipHalfH),
+        localAnchorB: Vec2(0, thighLength/2),
+        enableLimit: true,
+        lowerAngle: -Math.PI/7,
+        upperAngle: Math.PI*2/3,
+        enableMotor: false
+      }));
+      kneeJoint2 = world.createJoint(pl.RevoluteJoint({
+        bodyA: thigh2,
+        bodyB: shin2,
+        localAnchorA: Vec2(0, -thighLength/2),
+        localAnchorB: Vec2(0, shinLength/2),
+        enableLimit: true,
+        lowerAngle: -Math.PI/2,
+        upperAngle: 0,
+        enableMotor: false
+      }));
+      ankleJoint2 = world.createJoint(pl.RevoluteJoint({
+        bodyA: shin2,
+        bodyB: foot2,
+        localAnchorA: Vec2(0, -shinLength/2),
+        localAnchorB: Vec2(-footLength/4, footWidth/2),
+        enableLimit: true,
+        lowerAngle: -Math.PI/4,
+        upperAngle: Math.PI/4,
+        enableMotor: false
+      }));
+
+      // Give all dynamic bodies a small initial forward velocity
+      const bodies = [hip, trunk, neck, head, thigh, shin, foot, thigh2, shin2, foot2, upperArm, upperArm2, lowerArm, lowerArm2];
+      bodies.forEach(b=>{ if (b) b.setLinearVelocity(Vec2(START_FWD_VEL, 0)); });
+    }
+
+    function render(){
+      ctx.save();
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+
+      // place origin at screen center and flip y for world->screen
+      ctx.translate(w/2, h/2);
+      ctx.scale(1,-1);
+
+      // When previewing elites, hide the main character so only top-5 previews are visible
+      if (!previewActive){
+        // draw left arm segments and head/neck behind, then trunk and hip
+        if (neck) drawBox(neck, '#b39ddb');
+        if (head) drawBox(head, '#9575cd');
+        if (lowerArm2) drawBox(lowerArm2, '#a1887f');
+        if (upperArm2) drawBox(upperArm2, '#8d6e63');
+        drawBox(trunk, '#bdbdbd');
+        drawBox(hip, '#9e9e9e');
+      }
+      // draw floor
+      ctx.strokeStyle = '#444'; ctx.lineWidth = 1;
+      const floorY = groundYGlobal * PX;
+      ctx.beginPath(); ctx.moveTo(-w/2, floorY); ctx.lineTo(w/2, floorY); ctx.stroke();
+      // yardstick along ground in world coordinates
+      (function(){
+        const metersPerTick = 1;
+        const majorEvery = 5;
+        const xMinMeters = Math.floor((-w/2) / PX) - 1;
+        const xMaxMeters = Math.ceil((w/2) / PX) + 1;
+        for (let xm = xMinMeters; xm <= xMaxMeters; xm += metersPerTick){
+          const xpx = xm * PX;
+          const isMajor = (xm % majorEvery === 0);
+          ctx.strokeStyle = isMajor ? '#666' : '#999';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          const tickLen = isMajor ? 10 : 6;
+          ctx.moveTo(xpx, floorY);
+          ctx.lineTo(xpx, floorY - tickLen);
+          ctx.stroke();
+          if (isMajor){
+            // draw upright labels below ground line
+            ctx.save();
+            ctx.scale(1, -1);
+            ctx.fillStyle = '#555';
+            ctx.font = '10px system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.fillText(String(xm), xpx, -(floorY - tickLen - 2));
+            ctx.restore();
+          }
+        }
+      })();
+      // draw best marker (blue) at ground line
+      if (bestMarkerX !== null){
+        ctx.fillStyle = '#2196f3';
+        ctx.beginPath();
+        ctx.arc(bestMarkerX*PX, floorY, 4, 0, Math.PI*2);
+        ctx.fill();
+      }
+      // usage instructions below the ground
+      (function(){
+        const xLeft = -w/2 + 10;
+        const y1 = floorY - 24;
+        const y2 = floorY - 40;
+        ctx.save();
+        ctx.scale(1, -1);
+        ctx.fillStyle = '#555';
+        ctx.font = '12px system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText('Run GA: evolve walkers. After each gen, top 5 shown (transparent). Blue dot = best distance.', xLeft, -y1);
+        ctx.fillText('Start/Pause/Reset control live sim. Zoom: mouse wheel or zoom buttons.', xLeft, -y2);
+        ctx.restore();
+      })();
+      // origin dot on top
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      ctx.arc(0, 0, 3, 0, Math.PI*2);
+      ctx.fill();
+
+      if (!previewActive){
+        // Draw left leg, right leg, right forearm, right upper arm on top
+        drawBox(thigh2, '#607d8b');
+        drawBox(shin2,  '#78909c');
+        drawBox(foot2,  '#90a4ae');
+        drawBox(thigh,  '#607d8b');
+        drawBox(shin,   '#78909c');
+        drawBox(foot,   '#90a4ae');
+        if (lowerArm) drawBox(lowerArm, '#795548');
+        if (upperArm) drawBox(upperArm, '#6d4c41');
+
+        // draw joint markers using actual anchors (hip and knee)
+        const a = hipJoint.getAnchorA();
+        const b = hipJoint.getAnchorB();
+        // red: anchorA (on hip)
+        ctx.fillStyle = '#ff2a2a';
+        ctx.beginPath(); ctx.arc(a.x*PX, a.y*PX, 4, 0, Math.PI*2); ctx.fill();
+        // (debug green dot/line removed)
+
+        // knee anchors: blue/orange
+        if (kneeJoint){
+          const ka = kneeJoint.getAnchorA();
+          const kb = kneeJoint.getAnchorB();
+          ctx.fillStyle = '#2962ff';
+          ctx.beginPath(); ctx.arc(ka.x*PX, ka.y*PX, 3, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = '#ff6d00';
+          ctx.beginPath(); ctx.arc(kb.x*PX, kb.y*PX, 3, 0, Math.PI*2); ctx.fill();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function drawBox(body, color){
+      const p = body.getPosition();
+      const a = body.getAngle();
+      const fix = body.getFixtureList();
+      const shape = fix.getShape();
+      ctx.save();
+      ctx.translate(p.x*PX, p.y*PX);
+      ctx.rotate(a);
+      ctx.fillStyle = color; ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
+      const v = shape.m_vertices;
+      ctx.beginPath();
+      ctx.moveTo(v[0].x*PX, v[0].y*PX);
+      for (let i=1;i<shape.m_count;i++) ctx.lineTo(v[i].x*PX, v[i].y*PX);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+    function drawWorldGeneric(w, alpha){
+      ctx.save();
+      if (alpha !== undefined) ctx.globalAlpha = alpha;
+      for (let b = w.getBodyList(); b; b = b.getNext()){
+        const fix = b.getFixtureList();
+        for (let f = fix; f; f = f.getNext()){
+          const shape = f.getShape();
+          if (shape && shape.m_vertices){
+            // draw polygon
+            const p = b.getPosition();
+            const a = b.getAngle();
+            const v = shape.m_vertices;
+            ctx.save();
+            ctx.translate(p.x*PX, p.y*PX);
+            ctx.rotate(a);
+            ctx.fillStyle = '#607d8b';
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(v[0].x*PX, v[0].y*PX);
+            for (let i=1;i<shape.m_count;i++) ctx.lineTo(v[i].x*PX, v[i].y*PX);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+      ctx.restore();
+    }
+    // Scaled viscous damping between two bodies around a joint
+    function applyJointViscousDamping(bodyA, bodyB, baseCoeff, maxAbsTorque){
+      const wRel = bodyB.getAngularVelocity() - bodyA.getAngularVelocity();
+      const Ia = Math.max(1e-6, bodyA.getInertia());
+      const Ib = Math.max(1e-6, bodyB.getInertia());
+      const Ieff = (Ia * Ib) / (Ia + Ib);
+      let Td = -baseCoeff * Ieff * wRel;
+      if (maxAbsTorque > 0){
+        if (Td >  maxAbsTorque) Td =  maxAbsTorque;
+        if (Td < -maxAbsTorque) Td = -maxAbsTorque;
+      }
+      bodyA.applyTorque(-Td);
+      bodyB.applyTorque(Td);
+    }
+
+    function step(){
+      // Constant torques from sliders
+      const t = simTime; // deterministic, fixed-step time base
+      const TWO_PI = Math.PI*2;
+      function wave(A,F,P){ return A * Math.cos(TWO_PI*F*t + P); }
+      const getParam = (k) => activeGenome && k in activeGenome ? activeGenome[k] : Number(el[k].value);
+      const T_trunk = wave(+getParam('A_trunk'), getParam('F_trunk'), getParam('P_trunk'));
+      const T_neck  = wave(+getParam('A_neck'),  getParam('F_neck'),  getParam('P_neck'));
+      const T_shoulder  = wave(+getParam('A_shoulder'),  getParam('F_shoulder'),  getParam('P_shoulder'));
+      const T_elbow     = wave(+getParam('A_elbow'),     getParam('F_elbow'),     getParam('P_elbow'));
+      const T_shoulderL = wave(+getParam('A_shoulderL'), getParam('F_shoulderL'), getParam('P_shoulderL'));
+      const T_elbowL    = wave(+getParam('A_elbowL'),    getParam('F_elbowL'),    getParam('P_elbowL'));
+      const T_hip   = wave(+getParam('A_hip'),   getParam('F_hip'),   getParam('P_hip'));
+      const T_knee  = wave(+getParam('A_knee'),  getParam('F_knee'),  getParam('P_knee'));
+      const T_ankle = wave(+getParam('A_ankle'), getParam('F_ankle'), getParam('P_ankle'));
+      const T_hipL   = wave(+getParam('A_hipL'),   getParam('F_hipL'),   getParam('P_hipL'));
+      const T_kneeL  = wave(+getParam('A_kneeL'),  getParam('F_kneeL'),  getParam('P_kneeL'));
+      const T_ankleL = wave(+getParam('A_ankleL'), getParam('F_ankleL'), getParam('P_ankleL'));
+      // trunk torque: equal and opposite on trunk and hip
+      trunk.applyTorque(T_trunk);
+      hip.applyTorque(-T_trunk);
+      // neck torque: equal and opposite on neck and trunk
+      if (neck){ neck.applyTorque(T_neck); trunk.applyTorque(-T_neck); }
+      // hip torque: equal and opposite on hip and thigh (hip is dynamic now)
+      thigh.applyTorque(T_hip);
+      hip.applyTorque(-T_hip);
+      // shoulder torques with damping
+      if (upperArm && shoulderJoint){
+        upperArm.applyTorque(T_shoulder);
+        trunk.applyTorque(-T_shoulder);
+      }
+      if (lowerArm && elbowJoint){
+        lowerArm.applyTorque(T_elbow);
+        upperArm.applyTorque(-T_elbow);
+      }
+      // scaled viscous damping (by effective inertia)
+      const D_BASE = 2.0, D_MAX = 300;
+      applyJointViscousDamping(hip, trunk, D_BASE, D_MAX);
+      applyJointViscousDamping(hip, thigh, D_BASE, D_MAX);
+      if (upperArm) applyJointViscousDamping(trunk, upperArm, D_BASE, D_MAX);
+      if (neck) applyJointViscousDamping(trunk, neck, D_BASE, D_MAX);
+      // knee torque: equal and opposite on thigh and shin
+      thigh.applyTorque(-T_knee);
+      shin.applyTorque(-T_knee);
+      // viscous damping at knee (right)
+      applyJointViscousDamping(thigh, shin, D_BASE, D_MAX);
+      // ankle torque: equal and opposite on shin and foot
+      shin.applyTorque(T_ankle);
+      foot.applyTorque(-T_ankle);
+      // viscous damping at ankle (right)
+      applyJointViscousDamping(shin, foot, D_BASE, D_MAX);
+      // viscous damping at right elbow
+      if (lowerArm) applyJointViscousDamping(upperArm, lowerArm, D_BASE, D_MAX);
+
+      // Apply independent waveforms to the left leg
+      thigh2.applyTorque(T_hipL);
+      hip.applyTorque(-T_hipL);
+      if (upperArm2 && shoulderJoint2){
+        upperArm2.applyTorque(T_shoulderL);
+        trunk.applyTorque(-T_shoulderL);
+      }
+      if (lowerArm2 && elbowJoint2){
+        lowerArm2.applyTorque(T_elbowL);
+        upperArm2.applyTorque(-T_elbowL);
+      }
+      // viscous damping at hip (left)
+      applyJointViscousDamping(hip, thigh2, D_BASE, D_MAX);
+      thigh2.applyTorque(-T_kneeL);
+      shin2.applyTorque(-T_kneeL);
+      // viscous damping at knee (left)
+      applyJointViscousDamping(thigh2, shin2, D_BASE, D_MAX);
+      if (upperArm2) applyJointViscousDamping(trunk, upperArm2, D_BASE, D_MAX);
+      shin2.applyTorque(-T_ankleL);
+      foot2.applyTorque(T_ankleL);
+      // viscous damping at ankle (left)
+      applyJointViscousDamping(shin2, foot2, D_BASE, D_MAX);
+      // viscous damping at left elbow
+      if (lowerArm2) applyJointViscousDamping(upperArm2, lowerArm2, D_BASE, D_MAX);
+
+      const dt = 1/60;
+      world.step(dt, 10, 6);
+      simTime += dt;
+    }
+
+    // ---- Elite preview (top 5) ----
+    function createPreviewWorldFromGenome(g, xOffset){
+      const w = new pl.World(Vec2(0, -10));
+      // geometry/constants (mirror init())
+      const thighLength = 0.6, shinLength = 0.55, footWidth = 0.10;
+      const hipHalfW = 0.2, hipHalfH = 0.20;
+      const trunkWidth = 0.35, trunkHeight = 0.60;
+      const upperArmHeight = 0.5, upperArmWidth = 0.18;
+      const lowerArmHeight = 0.35, lowerArmWidth = 0.15;
+      const footLength = 0.25;
+      const neckHeight = 0.1, neckWidth = 0.2;
+      const headSize = 0.4;
+      const START_LIFT = 0.1;
+      const START_FWD_VEL = 2;
+      const groundY = -hipHalfH - (thighLength + shinLength + footWidth) - 0.02;
+      const ground = w.createBody();
+      ground.createFixture({ shape: pl.Edge(Vec2(-50 + xOffset, groundY), Vec2(50 + xOffset, groundY)), friction: 1.0 });
+      const hip = w.createBody({ type:'dynamic', position: Vec2(xOffset + 0, 0 + START_LIFT) }); hip.createFixture({ shape: pl.Box(hipHalfW, hipHalfH), density: 50, friction:0.8, restitution:0.0, filterGroupIndex:-1 });
+      const trunk = w.createBody({ type:'dynamic', position: Vec2(xOffset + 0, trunkHeight/2 + hipHalfH + START_LIFT) }); trunk.createFixture({ shape: pl.Box(trunkWidth/2, trunkHeight/2), density:40, friction:0.8, restitution:0.0, filterGroupIndex:-1 });
+      w.createJoint(pl.RevoluteJoint({ bodyA: hip, bodyB: trunk, localAnchorA: Vec2(0, hipHalfH), localAnchorB: Vec2(0, -trunkHeight/2), enableLimit:true, lowerAngle:-Math.PI/6, upperAngle:Math.PI/6 }));
+      const neckCenterY = hipHalfH + trunkHeight + neckHeight/2 + START_LIFT;
+      const neck = w.createBody({ type:'dynamic', position: Vec2(xOffset + 0, neckCenterY) }); neck.createFixture({ shape: pl.Box(neckWidth/2, neckHeight/2), density:25, friction:0.6, restitution:0.0, filterGroupIndex:-1 });
+      w.createJoint(pl.RevoluteJoint({ bodyA: trunk, bodyB: neck, localAnchorA: Vec2(0, trunkHeight/2), localAnchorB: Vec2(0, -neckHeight/2), enableLimit:true, lowerAngle:-Math.PI/6, upperAngle:Math.PI/6 }));
+      const head = w.createBody({ type:'dynamic', position: Vec2(xOffset + 0, neckCenterY + neckHeight/2 + headSize/2) }); head.createFixture({ shape: pl.Box(headSize/2, headSize/2), density:20, friction:0.5, restitution:0.0, filterGroupIndex:-1 });
+      w.createJoint(pl.WeldJoint({ bodyA: neck, bodyB: head, localAnchorA: Vec2(0, neckHeight/2), localAnchorB: Vec2(0, -headSize/2) }));
+      const shoulderY = (trunkHeight/2 + hipHalfH) + (trunkHeight/2);
+      const armCenterY = shoulderY - upperArmHeight/2 + START_LIFT;
+      const upperArm = w.createBody({ type:'dynamic', position: Vec2(xOffset + 0, armCenterY) }); upperArm.createFixture({ shape: pl.Box(upperArmWidth/2, upperArmHeight/2), density:30, friction:0.8, restitution:0.0, filterGroupIndex:-1 });
+      w.createJoint(pl.RevoluteJoint({ bodyA: trunk, bodyB: upperArm, localAnchorA: Vec2(0, trunkHeight/2), localAnchorB: Vec2(0, upperArmHeight/2), enableLimit:true, lowerAngle:-Math.PI/4, upperAngle:Math.PI }));
+      const upperArm2 = w.createBody({ type:'dynamic', position: Vec2(xOffset + 0, armCenterY) }); upperArm2.createFixture({ shape: pl.Box(upperArmWidth/2, upperArmHeight/2), density:30, friction:0.8, restitution:0.0, filterGroupIndex:-1 });
+      w.createJoint(pl.RevoluteJoint({ bodyA: trunk, bodyB: upperArm2, localAnchorA: Vec2(0, trunkHeight/2), localAnchorB: Vec2(0, upperArmHeight/2), enableLimit:true, lowerAngle:-Math.PI/4, upperAngle:Math.PI }));
+      const forearmCenterY = armCenterY - upperArmHeight/2 - lowerArmHeight/2;
+      const lowerArm = w.createBody({ type:'dynamic', position: Vec2(xOffset + 0, forearmCenterY) }); lowerArm.createFixture({ shape: pl.Box(lowerArmWidth/2, lowerArmHeight/2), density:25, friction:0.8, restitution:0.0, filterGroupIndex:-1 });
+      w.createJoint(pl.RevoluteJoint({ bodyA: upperArm, bodyB: lowerArm, localAnchorA: Vec2(0, -upperArmHeight/2), localAnchorB: Vec2(0, lowerArmHeight/2), enableLimit:true, lowerAngle:0, upperAngle:Math.PI-0.3 }));
+      const lowerArm2 = w.createBody({ type:'dynamic', position: Vec2(xOffset + 0, forearmCenterY) }); lowerArm2.createFixture({ shape: pl.Box(lowerArmWidth/2, lowerArmHeight/2), density:25, friction:0.8, restitution:0.0, filterGroupIndex:-1 });
+      w.createJoint(pl.RevoluteJoint({ bodyA: upperArm2, bodyB: lowerArm2, localAnchorA: Vec2(0, -upperArmHeight/2), localAnchorB: Vec2(0, lowerArmHeight/2), enableLimit:true, lowerAngle:0, upperAngle:Math.PI-0.3 }));
+      const thigh = w.createBody({ type:'dynamic', position: Vec2(xOffset + 0, -hipHalfH - thighLength/2 + START_LIFT) }); thigh.createFixture({ shape: pl.Box(0.25/2, thighLength/2), density:60, friction:0.8, restitution:0.0, filterGroupIndex:-1 });
+      const shin = w.createBody({ type:'dynamic', position: Vec2(xOffset + 0, -hipHalfH - thighLength - shinLength/2 + START_LIFT) }); shin.createFixture({ shape: pl.Box(0.2/2, shinLength/2), density:60, friction:0.8, restitution:0.0, filterGroupIndex:-1 });
+      const foot = w.createBody({ type:'dynamic', position: Vec2(xOffset + 0.12, -hipHalfH - thighLength - shinLength - footWidth/2 + START_LIFT) }); foot.createFixture({ shape: pl.Box(footLength/2, footWidth/2), density:40, friction:0.8, restitution:0.0, filterGroupIndex:-1 });
+      w.createJoint(pl.RevoluteJoint({ bodyA: hip, bodyB: thigh, localAnchorA: Vec2(0,-hipHalfH), localAnchorB: Vec2(0, thighLength/2), enableLimit:true, lowerAngle:-Math.PI/7, upperAngle:Math.PI*2/3 }));
+      w.createJoint(pl.RevoluteJoint({ bodyA: thigh, bodyB: shin, localAnchorA: Vec2(0, -thighLength/2), localAnchorB: Vec2(0, shinLength/2), enableLimit:true, lowerAngle:-Math.PI/2, upperAngle:0 }));
+      w.createJoint(pl.RevoluteJoint({ bodyA: shin, bodyB: foot, localAnchorA: Vec2(0, -shinLength/2), localAnchorB: Vec2(-footLength/4, footWidth/2), enableLimit:true, lowerAngle:-Math.PI/4, upperAngle:Math.PI/4 }));
+      const thigh2 = w.createBody({ type:'dynamic', position: Vec2(xOffset + 0, -hipHalfH - thighLength/2 + START_LIFT) }); thigh2.createFixture({ shape: pl.Box(0.25/2, thighLength/2), density:60, friction:0.8, restitution:0.0, filterGroupIndex:-1 });
+      const shin2 = w.createBody({ type:'dynamic', position: Vec2(xOffset + 0, -hipHalfH - thighLength - shinLength/2 + START_LIFT) }); shin2.createFixture({ shape: pl.Box(0.2/2, shinLength/2), density:60, friction:0.8, restitution:0.0, filterGroupIndex:-1 });
+      const foot2 = w.createBody({ type:'dynamic', position: Vec2(xOffset - 0.12, -hipHalfH - thighLength - shinLength - footWidth/2 + START_LIFT) }); foot2.createFixture({ shape: pl.Box(footLength/2, footWidth/2), density:40, friction:0.8, restitution:0.0, filterGroupIndex:-1 });
+      w.createJoint(pl.RevoluteJoint({ bodyA: hip, bodyB: thigh2, localAnchorA: Vec2(0,-hipHalfH), localAnchorB: Vec2(0, thighLength/2), enableLimit:true, lowerAngle:-Math.PI/7, upperAngle:Math.PI*2/3 }));
+      w.createJoint(pl.RevoluteJoint({ bodyA: thigh2, bodyB: shin2, localAnchorA: Vec2(0, -thighLength/2), localAnchorB: Vec2(0, shinLength/2), enableLimit:true, lowerAngle:-Math.PI/2, upperAngle:0 }));
+      w.createJoint(pl.RevoluteJoint({ bodyA: shin2, bodyB: foot2, localAnchorA: Vec2(0, -shinLength/2), localAnchorB: Vec2(-footLength/4, footWidth/2), enableLimit:true, lowerAngle:-Math.PI/4, upperAngle:Math.PI/4 }));
+      // initial forward velocity
+      const bodies = [hip, trunk, neck, head, thigh, shin, foot, thigh2, shin2, foot2, upperArm, upperArm2, lowerArm, lowerArm2];
+      bodies.forEach(b=>{ if (b) b.setLinearVelocity(Vec2(START_FWD_VEL, 0)); });
+      return { world: w, groundY, refs: { hip, trunk, neck, head, upperArm, upperArm2, lowerArm, lowerArm2, thigh, shin, foot, thigh2, shin2, foot2 } };
+    }
+
+    async function previewElites(elites, evalSec){
+      // Create five worlds spaced out
+      previewSims = [];
+      const spacing = 0; // meters between previews
+      elites.slice(0,5).forEach((g, idx)=>{
+        const off = (idx - 2) * spacing;
+        const sim = createPreviewWorldFromGenome(g, off);
+        sim.genome = g; sim.t = 0; sim.offsetX = off; sim.best = (idx===0);
+        // track max head.x for this sim to update global best and leader highlighting
+        const h = sim.refs.head;
+        sim.maxHeadX = h ? h.getPosition().x : 0;
+        previewSims.push(sim);
+      });
+      previewActive = true;
+      const dt = 1/60; const TWO_PI = Math.PI*2;
+      const D_BASE = 2.0, D_MAX = 300;
+      const endT = evalSec;
+      const startTs = performance.now();
+      while ((performance.now() - startTs) < endT*1000){
+        // step each sim
+        previewSims.forEach(sim=>{
+          const { world: w, refs, genome: g } = sim;
+          const t = sim.t;
+          function W(A,F,P){ return A*Math.cos(TWO_PI*F*t + P); }
+          const T_trunk = W(g.A_trunk, g.F_trunk, g.P_trunk);
+          const T_neck  = W(g.A_neck, g.F_neck, g.P_neck);
+          const T_shoulder  = W(g.A_shoulder, g.F_shoulder, g.P_shoulder);
+          const T_elbow     = W(g.A_elbow, g.F_elbow, g.P_elbow);
+          const T_shoulderL = W(g.A_shoulderL, g.F_shoulderL, g.P_shoulderL);
+          const T_elbowL    = W(g.A_elbowL, g.F_elbowL, g.P_elbowL);
+          const T_hip   = W(g.A_hip, g.F_hip, g.P_hip);
+          const T_knee  = W(g.A_knee, g.F_knee, g.P_knee);
+          const T_ankle = W(g.A_ankle, g.F_ankle, g.P_ankle);
+          const T_hipL   = W(g.A_hipL, g.F_hipL, g.P_hipL);
+          const T_kneeL  = W(g.A_kneeL, g.F_kneeL, g.P_kneeL);
+          const T_ankleL = W(g.A_ankleL, g.F_ankleL, g.P_ankleL);
+          // apply torques
+          refs.trunk.applyTorque(T_trunk); refs.hip.applyTorque(-T_trunk);
+          if (refs.neck){ refs.neck.applyTorque(T_neck); refs.trunk.applyTorque(-T_neck); }
+          if (refs.upperArm){ refs.upperArm.applyTorque(T_shoulder); refs.trunk.applyTorque(-T_shoulder); }
+          if (refs.lowerArm){ refs.lowerArm.applyTorque(T_elbow); refs.upperArm.applyTorque(-T_elbow); }
+          refs.thigh.applyTorque(T_hip); refs.hip.applyTorque(-T_hip);
+          refs.thigh.applyTorque(-T_knee); refs.shin.applyTorque(-T_knee);
+          refs.shin.applyTorque(T_ankle); refs.foot.applyTorque(-T_ankle);
+          if (refs.upperArm2){ refs.upperArm2.applyTorque(T_shoulderL); refs.trunk.applyTorque(-T_shoulderL); }
+          if (refs.lowerArm2){ refs.lowerArm2.applyTorque(T_elbowL); refs.upperArm2.applyTorque(-T_elbowL); }
+          refs.thigh2.applyTorque(T_hipL); refs.hip.applyTorque(-T_hipL);
+          refs.thigh2.applyTorque(-T_kneeL); refs.shin2.applyTorque(-T_kneeL);
+          refs.shin2.applyTorque(-T_ankleL); refs.foot2.applyTorque(T_ankleL);
+          // damping
+          applyJointViscousDamping(refs.hip, refs.trunk, D_BASE, D_MAX);
+          applyJointViscousDamping(refs.hip, refs.thigh, D_BASE, D_MAX);
+          if (refs.upperArm) applyJointViscousDamping(refs.trunk, refs.upperArm, D_BASE, D_MAX);
+          if (refs.neck) applyJointViscousDamping(refs.trunk, refs.neck, D_BASE, D_MAX);
+          applyJointViscousDamping(refs.thigh, refs.shin, D_BASE, D_MAX);
+          applyJointViscousDamping(refs.shin, refs.foot, D_BASE, D_MAX);
+          if (refs.lowerArm) applyJointViscousDamping(refs.upperArm, refs.lowerArm, D_BASE, D_MAX);
+          applyJointViscousDamping(refs.hip, refs.thigh2, D_BASE, D_MAX);
+          applyJointViscousDamping(refs.thigh2, refs.shin2, D_BASE, D_MAX);
+          if (refs.upperArm2) applyJointViscousDamping(refs.trunk, refs.upperArm2, D_BASE, D_MAX);
+          applyJointViscousDamping(refs.shin2, refs.foot2, D_BASE, D_MAX);
+          if (refs.lowerArm2) applyJointViscousDamping(refs.upperArm2, refs.lowerArm2, D_BASE, D_MAX);
+          w.step(dt, 10, 6);
+          // update per-sim max head.x and update global best marker if exceeded
+          if (refs.head){
+            const hx = refs.head.getPosition().x;
+            if (hx > sim.maxHeadX) sim.maxHeadX = hx;
+            if (sim.maxHeadX > bestScoreGlobal){
+              bestScoreGlobal = sim.maxHeadX;
+              bestGenomeGlobal = JSON.parse(JSON.stringify(sim.genome));
+              bestMarkerX = bestScoreGlobal;
+            }
+          }
+          sim.t += dt;
+        });
+        // Highlight the current leader among previews as opaque
+        let leaderIdx = 0; let leaderX = -Infinity;
+        for (let i=0;i<previewSims.length;i++){
+          const x = previewSims[i].maxHeadX || -Infinity;
+          if (x > leaderX){ leaderX = x; leaderIdx = i; }
+        }
+        previewSims.forEach((s, i)=>{ s.best = (i===leaderIdx); });
+        // draw preview
+        render();
+        // overlay previews
+        ctx.save();
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        ctx.translate(w/2, h/2); ctx.scale(1,-1);
+        previewSims.forEach((sim)=>{
+          // floor for this sim
+          ctx.strokeStyle = '#444'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo((sim.offsetX-5)*PX, sim.groundY*PX); ctx.lineTo((sim.offsetX+5)*PX, sim.groundY*PX); ctx.stroke();
+          drawWorldGeneric(sim.world, sim.best? 1.0 : 0.4);
+        });
+        ctx.restore();
+        await nextFrame();
+      }
+      previewActive = false; previewSims = [];
+    }
+
+    function loop(){
+      if (!running) return;
+      step();
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    function reset(){ init(); render(); }
+
+    // UI hooks
+    startBtn.addEventListener('click', ()=>{ if (!running){ simTime = 0; startEpoch = performance.now(); running = true; requestAnimationFrame(loop); } });
+    pauseBtn.addEventListener('click', ()=>{ running = false; });
+    resetBtn.addEventListener('click', ()=>{ running = false; reset(); });
+    // --- GA helpers ---
+    function randRange(min, max){ return min + Math.random()*(max-min); }
+    const rangesDefaults = {
+      A_hip:[0,100], F_hip:[0,5], P_hip:[-Math.PI,Math.PI],
+      A_knee:[0,50], F_knee:[0,5], P_knee:[-Math.PI,Math.PI],
+      A_ankle:[0,20], F_ankle:[0,5], P_ankle:[-Math.PI,Math.PI],
+      A_hipL:[0,10], F_hipL:[0,5], P_hipL:[-Math.PI,Math.PI],
+      A_kneeL:[0,50], F_kneeL:[0,5], P_kneeL:[-Math.PI,Math.PI],
+      A_ankleL:[0,20], F_ankleL:[0,5], P_ankleL:[-Math.PI,Math.PI],
+      A_trunk:[0,30], F_trunk:[0,3], P_trunk:[-Math.PI,Math.PI],
+      A_neck:[0,20], F_neck:[0,3], P_neck:[-Math.PI,Math.PI],
+      A_shoulder:[0,20], F_shoulder:[0,3], P_shoulder:[-Math.PI,Math.PI],
+      A_shoulderL:[0,20], F_shoulderL:[0,3], P_shoulderL:[-Math.PI,Math.PI],
+      A_elbow:[0,15], F_elbow:[0,3], P_elbow:[-Math.PI,Math.PI],
+      A_elbowL:[0,15], F_elbowL:[0,3], P_elbowL:[-Math.PI,Math.PI]
+    };
+    const paramIds2 = Object.keys(rangesDefaults);
+    function buildRanges(){ const r={}; paramIds2.forEach(k=>{ const pr=PARAM_RANGES[k]; r[k]=[pr.min, pr.max]; }); return r; }
+    function randomGenome(ranges){ const g={}; paramIds.forEach(k=>{ const [mn,mx]=ranges[k]; g[k]=randRange(mn,mx); }); return g; }
+    function mutateGenome(parent, ranges, sigmaFrac, mutProb){
+      const child={};
+      paramIds.forEach(k=>{
+        const [mn,mx]=ranges[k]; const span=mx-mn; const sigma=sigmaFrac*span;
+        const doMutate = Math.random() < mutProb;
+        const base = parent[k];
+        child[k] = doMutate ? Math.max(mn, Math.min(mx, base + (Math.random()*2-1)*sigma)) : base;
+      });
+      return child;
+    }
+    function applyGenomeToUI(g){ paramIds.forEach(k=>{ if (el[k]){ el[k].value = String(g[k]); if (el[k+"_v"]) el[k+"_v"].textContent = String(Math.round(g[k]*100)/100); } }); }
+
+    async function evaluateGenome(g, seconds=8){
+      // build world fresh
+      init();
+      let fell=false;
+      world.on('begin-contact', c=>{
+        const bA=c.getFixtureA().getBody(), bB=c.getFixtureB().getBody();
+        const isFallBody = (b) => (b === trunk || b === hip || b === head);
+        if ((isFallBody(bA) && bB.isStatic()) || (isFallBody(bB) && bA.isStatic())) fell=true;
+      });
+      let maxHeadX = (head? head.getPosition().x: 0);
+      const TWO_PI = Math.PI*2; let t=0, dt=1/60; const steps = Math.floor(seconds/dt);
+      for (let i=0;i<steps;i++){
+        // wave torques
+        function W(A,F,P){ return A*Math.cos(TWO_PI*F*t + P); }
+        const T_trunk = W(g.A_trunk, g.F_trunk, g.P_trunk);
+        const T_neck  = W(g.A_neck, g.F_neck, g.P_neck);
+        const T_shoulder  = W(g.A_shoulder, g.F_shoulder, g.P_shoulder);
+        const T_elbow     = W(g.A_elbow, g.F_elbow, g.P_elbow);
+        const T_shoulderL = W(g.A_shoulderL, g.F_shoulderL, g.P_shoulderL);
+        const T_elbowL    = W(g.A_elbowL, g.F_elbowL, g.P_elbowL);
+        const T_hip   = W(g.A_hip, g.F_hip, g.P_hip);
+        const T_knee  = W(g.A_knee, g.F_knee, g.P_knee);
+        const T_ankle = W(g.A_ankle, g.F_ankle, g.P_ankle);
+        const T_hipL   = W(g.A_hipL, g.F_hipL, g.P_hipL);
+        const T_kneeL  = W(g.A_kneeL, g.F_kneeL, g.P_kneeL);
+        const T_ankleL = W(g.A_ankleL, g.F_ankleL, g.P_ankleL);
+        // apply torques equal-and-opposite
+        trunk.applyTorque(T_trunk); hip.applyTorque(-T_trunk);
+        if (neck){ neck.applyTorque(T_neck); trunk.applyTorque(-T_neck); }
+        if (upperArm){ upperArm.applyTorque(T_shoulder); trunk.applyTorque(-T_shoulder); }
+        if (lowerArm){ lowerArm.applyTorque(T_elbow); upperArm.applyTorque(-T_elbow); }
+        thigh.applyTorque(T_hip); hip.applyTorque(-T_hip);
+        thigh.applyTorque(-T_knee); shin.applyTorque(-T_knee);
+        shin.applyTorque(T_ankle); foot.applyTorque(-T_ankle);
+        if (upperArm2){ upperArm2.applyTorque(T_shoulderL); trunk.applyTorque(-T_shoulderL); }
+        if (lowerArm2){ lowerArm2.applyTorque(T_elbowL); upperArm2.applyTorque(-T_elbowL); }
+        thigh2.applyTorque(T_hipL); hip.applyTorque(-T_hipL);
+        thigh2.applyTorque(-T_kneeL); shin2.applyTorque(-T_kneeL);
+        shin2.applyTorque(-T_ankleL); foot2.applyTorque(T_ankleL);
+        // damping (match live: inertia-scaled with clamp)
+        const D_BASE = 2.0, D_MAX = 300;
+        applyJointViscousDamping(hip, trunk, D_BASE, D_MAX);
+        applyJointViscousDamping(hip, thigh, D_BASE, D_MAX);
+        if (upperArm) applyJointViscousDamping(trunk, upperArm, D_BASE, D_MAX);
+        if (neck) applyJointViscousDamping(trunk, neck, D_BASE, D_MAX);
+        applyJointViscousDamping(thigh, shin, D_BASE, D_MAX);
+        applyJointViscousDamping(shin, foot, D_BASE, D_MAX);
+        if (lowerArm) applyJointViscousDamping(upperArm, lowerArm, D_BASE, D_MAX);
+        applyJointViscousDamping(hip, thigh2, D_BASE, D_MAX);
+        applyJointViscousDamping(thigh2, shin2, D_BASE, D_MAX);
+        if (upperArm2) applyJointViscousDamping(trunk, upperArm2, D_BASE, D_MAX);
+        applyJointViscousDamping(shin2, foot2, D_BASE, D_MAX);
+        if (lowerArm2) applyJointViscousDamping(upperArm2, lowerArm2, D_BASE, D_MAX);
+        // step world
+        world.step(dt, 10, 6);
+        if (head){ const hx = head.getPosition().x; if (hx>maxHeadX) maxHeadX=hx; }
+        if (fell) break;
+        t += dt;
+      }
+      return maxHeadX;
+    }
+
+    // GA run handler
+    runGA.addEventListener('click', async ()=>{
+      if (running) { running = false; }
+      gaStatus.textContent = 'Running GA...';
+      const POP=parseInt(gaPop.value)||16, GEN=parseInt(gaGen.value)||8;
+      const eliteFrac = Math.max(0, Math.min(0.6, parseFloat(gaEliteFrac.value)||0.25));
+      const ELITE = Math.max(2, Math.floor(POP * eliteFrac));
+      const sigmaFrac = Math.max(0.001, Math.min(0.6, parseFloat(gaSigma.value)||0.15));
+      const mutProb = Math.max(0, Math.min(1, parseFloat(gaMutProb.value)||0.4));
+      const immFrac = Math.max(0, Math.min(0.5, parseFloat(gaImmFrac.value)||0.1));
+      const evalSec = Math.max(1, Math.min(60, parseInt(gaEvalSec.value)||8));
+      let pop=[];
+      const ranges = buildRanges();
+      for (let i=0;i<POP;i++) pop.push(randomGenome(ranges));
+      let best= null, bestScore=-Infinity;
+      // initialize globals for preview updates
+      bestScoreGlobal = -Infinity; bestGenomeGlobal = null;
+      for (let g=0; g<GEN; g++){
+        gaStatus.textContent = `Generation ${g+1}/${GEN} - best: ${bestScore===-Infinity? 'n/a' : bestScore.toFixed(2)}`;
+        await nextFrame();
+        // evaluate
+        const scores=[];
+        for (let i=0;i<POP;i++){
+          gaStatus.textContent = `Generation ${g+1}/${GEN} - indiv ${i+1}/${POP} - best ${bestScore===-Infinity? 'n/a' : bestScore.toFixed(2)}`;
+          await nextFrame();
+          const s = await evaluateGenome(pop[i], evalSec);
+          scores.push(s);
+          if (s>bestScore){ bestScore=s; best=JSON.parse(JSON.stringify(pop[i])); bestMarkerX = s; bestScoreGlobal = s; bestGenomeGlobal = JSON.parse(JSON.stringify(pop[i])); render(); await nextFrame(); }
+        }
+        // select elites
+        const idx = [...scores.keys()].sort((a,b)=>scores[b]-scores[a]);
+        const elites = idx.slice(0,ELITE).map(i=>pop[i]);
+        // update global best marker from this generation (synchronous)
+        const genBestScore = scores[idx[0]];
+        if (genBestScore > bestScore){
+          bestScore = genBestScore;
+          best = JSON.parse(JSON.stringify(elites[0]));
+          bestMarkerX = genBestScore; bestScoreGlobal = genBestScore; bestGenomeGlobal = JSON.parse(JSON.stringify(elites[0]));
+          render();
+          await nextFrame();
+        }
+        // visualize top 5 of this generation (best first)
+        const top5 = elites.slice(0, Math.min(5, elites.length));
+        if (top5.length>0){ await previewElites(top5, Math.min(3, evalSec)); }
+        // breed next gen by mutation of elites
+        const next=[]; elites.forEach(e=> next.push(e));
+        // immigrants
+        const numImm = Math.floor(POP * immFrac);
+        for (let k=0;k<numImm;k++) next.push(randomGenome(ranges));
+        while (next.length<POP){ const parent = elites[Math.floor(Math.random()*ELITE)]; next.push(mutateGenome(parent, ranges, sigmaFrac, mutProb)); }
+        pop = next;
+      }
+      // apply champion exactly and bind as activeGenome to avoid slider quantization
+      // if preview updated a better global, use it
+      if (bestGenomeGlobal && bestScoreGlobal > bestScore){ best = JSON.parse(JSON.stringify(bestGenomeGlobal)); bestScore = bestScoreGlobal; bestMarkerX = bestScore; }
+      if (best){ applyGenomeToUI(best); activeGenome = best; }
+      gaStatus.textContent = `GA complete. Best head.x=${bestScore.toFixed(2)}`;
+      // rebuild world with champion and render
+      reset();
+    });
+    // Zoom controls
+    function updateZoom(){ zoomInfo.textContent = 'Zoom: ' + Math.round((PX/80)*100) + '%'; }
+    zoomInBtn.addEventListener('click', ()=>{ PX = Math.min(PX*1.2, 400); updateZoom(); render(); });
+    zoomOutBtn.addEventListener('click', ()=>{ PX = Math.max(PX/1.2, 20); updateZoom(); render(); });
+    zoomResetBtn.addEventListener('click', ()=>{ PX = 80; updateZoom(); render(); });
+    canvas.addEventListener('wheel', (e)=>{ e.preventDefault(); if (e.deltaY<0) PX=Math.min(PX*1.2,400); else PX=Math.max(PX/1.2,20); updateZoom(); render(); });
+    // Waveform UI mirrors
+    ids.forEach(id=>{
+      const inputEl = el[id];
+      const viewEl = el[id+'_v'];
+      if (inputEl && viewEl){
+        inputEl.addEventListener('input', ()=>{ viewEl.textContent = inputEl.value; activeGenome = null; });
+      }
+    });
+    gaPop.addEventListener('input', ()=>{ gaPopVal.textContent = gaPop.value; });
+    gaGen.addEventListener('input', ()=>{ gaGenVal.textContent = gaGen.value; });
+    gaEliteFrac.addEventListener('input', ()=>{ gaEliteFracVal.textContent = gaEliteFrac.value; });
+    gaSigma.addEventListener('input', ()=>{ gaSigmaVal.textContent = gaSigma.value; });
+    gaMutProb.addEventListener('input', ()=>{ gaMutProbVal.textContent = gaMutProb.value; });
+    gaImmFrac.addEventListener('input', ()=>{ gaImmFracVal.textContent = gaImmFrac.value; });
+    gaEvalSec.addEventListener('input', ()=>{ gaEvalSecVal.textContent = gaEvalSec.value; });
+
+    window.addEventListener('resize', ()=>{ fit(); render(); });
+    fit(); reset(); updateZoom();
+  })();
+  </script>
+</body>
+</html>
+
